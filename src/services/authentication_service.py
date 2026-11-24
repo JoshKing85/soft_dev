@@ -6,7 +6,9 @@ import jwt
 
 
 def auth_login(email, password):
-
+    """ Retrieve hash password and validate user details against input
+      return success: user id, failure: None """
+    
     connection = get_connection()
 
     try:
@@ -21,14 +23,16 @@ def auth_login(email, password):
         return None
 
     finally:
-        connection.rollback()
-        connection.close()
+        try:
+            connection.rollback()
+        finally:
+            connection.close()
 
 
 
 
 def gen_token(user_id, secret_key):
-
+    """ Encode user details with HS256 alg, return encoded token"""
     now = datetime.now(timezone.utc)
 
     # Build payload

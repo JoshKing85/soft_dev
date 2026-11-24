@@ -10,7 +10,7 @@ def dashboard():
     user_id = session.get("user_id")
     
     if user_id is None:
-        redirect(url_for("login"))
+       return redirect(url_for("login.login"))
         
     data = get_dashboard_data(user_id)
 

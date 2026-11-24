@@ -49,22 +49,35 @@
                         <h2>Current Goals</h2>
                         <p>Your active goals and progress.</p>
                     </div>
-                    <span class="current-goals-count">{{ current | length }} active</span>
-                </div>
 
+                    {% if current is not none %}
+                    <span class="current-goals-count">
+                        {{ current | length }} active
+                    </span>
+                    {% endif %}
+                </div>
 
                 <div class="current-goals-list">
 
-                    {% for goal in current %}
+                    {% if current is none %}
+
+                    <div class="goals-unavailable">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <h3>Current goals temporarily unavailable</h3>
+                        <p>We are unable to retrieve your goals at this time.
+                            Please try again later.</p>
+                    </div>
+
+                    {% else %}
+
+                    {% for goal in current or [] %}
 
                     {% set percent = goal.progress_percent %}
                     {% set display_percent = percent if percent is not none else 0 %}
 
                     <article class="goal-card">
 
-                        <!-- =========================================
-                 CLASSES GOAL
-            ========================================= -->
+                        <!-- CLASSES GOAL-->
 
                         {% if goal.goal_type == "classes" %}
 
@@ -152,9 +165,7 @@
                         </div>
 
 
-                        <!-- =========================================
-                 WEIGHT GOAL
-            ========================================= -->
+                        <!--WEIGHT GOAL -->
 
                         {% elif goal.goal_type == "weight" %}
 
@@ -491,6 +502,7 @@
                     </div>
 
                     {% endfor %}
+                    {% endif %}
 
                 </div>
 
@@ -775,7 +787,7 @@
                         <!-- CLASSES -->
                         <div class="goal-fields" data-fields="classes">
 
-                            {% for goal in current %}
+                            {% for goal in current or [] %}
                             {% if goal.goal_type == "classes" %}
 
                             <input type="hidden" name="goal_id" value="{{ goal._id }}">
@@ -802,10 +814,11 @@
                         <!-- WEIGHT -->
                         <div class="goal-fields" data-fields="weight" hidden>
 
-                            {% for goal in current %}
+                            {% for goal in current or [] %}
                             {% if goal.goal_type == "weight" %}
 
                             <input type="hidden" name="goal_id" value="{{ goal._id }}" disabled>
+                            <input type="hidden" name="weight_unit" value="{{ goal.weight_unit }}" disabled>
 
                             <h4>Weight Goal</h4>
 
@@ -833,7 +846,7 @@
                         <!-- PERSONAL BEST -->
                         <div class="goal-fields" data-fields="pb" hidden>
 
-                            {% for goal in current %}
+                            {% for goal in current or [] %}
                             {% if goal.goal_type == "pb" %}
 
                             <input type="hidden" name="goal_id" value="{{ goal._id }}" disabled>
@@ -928,7 +941,7 @@
 
                             <option value="">Select Goal</option>
 
-                            {% for goal in current %}
+                            {% for goal in current or [] %}
 
                             <option value="{{ goal._id }}">
 

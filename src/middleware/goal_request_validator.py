@@ -47,7 +47,7 @@ PB_UPDATE_FIELDS = {
 
 # Validate the structure of Goals POST requests
 def validate_goal_request(f):
-
+    """Validate goal request structure and permitted fields."""
     @wraps(f)
     def wrapper(*args, **kwargs):
 

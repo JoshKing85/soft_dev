@@ -16,7 +16,7 @@ ALLOWED_FIELDS = {
     },
 
     3:{
-        "step", "exercise_types", "classes", "preffered_time"
+        "step", "exercise_types", "classes", "prefered_time"
     },
 
     4:{
@@ -25,6 +25,8 @@ ALLOWED_FIELDS = {
 }
 
 def validate_registration_form(f):
+    """Validate registration request structure and permitted fields."""
+
     @wraps(f)
     def wrapper(*args, **kwargs):
 
@@ -35,6 +37,10 @@ def validate_registration_form(f):
                 abort(400)
 
             submitted_fields = set(request.form.keys())
+
+            # Reject unexpected form fields.
+            if not submitted_fields.issubset(ALLOWED_FIELDS[step]):
+                abort(400)
 
         return f(*args, **kwargs)
 

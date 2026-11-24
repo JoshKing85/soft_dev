@@ -12,4 +12,6 @@ if not NEON_URL:
     raise RuntimeError("NEON_URL was not found in the .env file.")
 
 def get_connection():
+    """Establish and return a PostgreSQL connection."""
+
     return psycopg.connect(NEON_URL, sslmode="require")

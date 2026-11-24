@@ -4,7 +4,7 @@ from database.postgres_db import get_connection
 def setup_postgres_database():
 
     # Path for postgres schema file.
-    schema_path = Path(__file__).parent / "schema" / "postgres_schema.sql"
+    schema_path = Path(__file__).parent / "SQL_schema" / "postgres_schema.sql"
 
     sql = schema_path.read_text(encoding="utf-8")
 

@@ -17,29 +17,6 @@ from src.repositories.mongodb_repo import (
 )
 
 
-def validate_registration(form):
-
-    # Validate user input
-    email = form["email"].strip()
-    confirm_email = form["confirm_email"].strip()
-
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return False, "Please enter a valid email address."
-
-    if email != confirm_email:
-        return False, "Email addresses do not match."
-
-    if form["password"] != form["confirm_password"]:
-        return False, "Passwords do not match."
-
-    phone = form["phone_number"]
-
-    if not (phone.isdigit() and phone.startswith("0") and len(phone) == 11):
-        return False, "Please enter a valid 11-digit phone number."
-
-    return True, None
-
-
 def register_user(user_data, connection):
 
     # Check for existing email
@@ -160,13 +137,14 @@ def registration(registration_data):
         }
 
     except Exception:
+        try:
+            delete_profile(user_id)
 
-        # Postgres rolls back
+        except Exception as e:
+            print(f"MongoDB profile clean up failed for user{user_id}: {e}")
+
+ # Postgres rolls back
         # uncommitted changes on exception.
 
         # If MongoDB succeeded but Postgres failed,
         # attempt to remove the MongoDB profile.
-        if mongo_created:
-            delete_profile(user_id)
-
-        raise

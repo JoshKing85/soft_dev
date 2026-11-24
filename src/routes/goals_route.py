@@ -7,7 +7,8 @@ from flask import (
     session,
     redirect,
     abort,
-    flash
+    flash,
+    current_app
 )
 
 from src.middleware.jwt_auth import validate_jwt
@@ -58,8 +59,7 @@ def goals():
             
             success, message = remove_goal(user_id, request.form.get("goal_id"))
             flash(message, "success" if success else "error")
-            remove_goal(user_id, request.form.get("goal_id"))
-
+            
         else:
             abort(400)
 
@@ -72,8 +72,12 @@ def goals():
     
 
     # Retrieve presentation models
-    current_model = get_current_model(user_id)
-    
+    try:
+        current_model = get_current_model(user_id)
+    except Exception:
+        current_app.logger.exception("Current goals retrieval failed")
+        current_model = None
+        
 
     # Render Goals page
     return render_template(

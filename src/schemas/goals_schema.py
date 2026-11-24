@@ -1,100 +1,253 @@
-# Validate goal dict data
-def validate_goal_data_type(goal_data):
-     
-    GOALS_SCHEMAS = {
-        
-        "classes" : {
-            "activity_target": int
-        },
+from pydantic import BaseModel, ValidationError, field_validator, ConfigDict
+from typing import Literal
+from datetime import date
+from bson import ObjectId
+from math import isfinite
 
-        "weight": {
-            "current_weight": float,
-            "target_weight": float,
-            "weight_unit": str,
-            "duration": int
-        },
 
-        "pb":{
+# Goal creation schemas
 
-            "pb_type": str
-        }
-    }
-     
-    PB_SCHEMAS = {
-        "running": {
-            "pb_current_time": str,
-        },
+class ClassesGoalSchema(BaseModel):
+    """Define required fields and data types for class attendance goals."""
 
-        "rowing": {
-            "pb_current_time": str,
-        },
+    goal_type: Literal["classes"]
+    activity_target: int
 
-        "bench_press": {
-            "pb_current_weight": float,
-        },
 
-        "pull_ups": {
-            "pb_current_reps": int,
-        }
-    }
+class WeightGoalSchema(BaseModel):
+    """Define required fields and data types for weight goals."""
 
-    goal_type = goal_data.get("goal_type")
-    schema = GOALS_SCHEMAS.get(goal_type)
-    
-    if schema is None:
+    goal_type: Literal["weight"]
+    current_weight: float
+    target_weight: float
+    weight_unit: Literal["kg", "st"]
+    duration: int
+
+
+# Personal best schemas shared between creation and advancement
+
+class TimePBSchema(BaseModel):
+    """Define required fields and validate time-based personal best goals."""
+
+    goal_type: Literal["pb"]
+    pb_type: Literal["running", "rowing"]
+    pb_current_time: str
+
+    @field_validator("pb_current_time")
+    @classmethod
+    def validate_time(cls, value):
+        """Validate the time format and component values."""
+
+        try:
+            hours, minutes, seconds = map(int, value.split(":"))
+
+        except ValueError:
+            raise ValueError("Invalid time format")
+
+        if not (hours >= 0 and 0 <= minutes < 60 and 0 <= seconds < 60):
+            raise ValueError("Invalid time values")
+
+        return value
+
+
+class BenchPressPBSchema(BaseModel):
+    """Define required fields and data types for bench press goals."""
+
+    goal_type: Literal["pb"]
+    pb_type: Literal["bench_press"]
+    pb_current_weight: float
+
+
+class PullUpsPBSchema(BaseModel):
+    """Define required fields and data types for pull-up goals."""
+
+    goal_type: Literal["pb"]
+    pb_type: Literal["pull_ups"]
+    pb_current_reps: int
+
+
+# Goal advancement schemas
+
+class ClassesAdvanceSchema(BaseModel):
+    """Define required fields for updating class attendance progress."""
+
+    goal_type: Literal["classes"]
+    classes_progress: int
+
+
+class WeightAdvanceSchema(BaseModel):
+    """Define required fields for updating weight progress."""
+
+    goal_type: Literal["weight"]
+    current_weight: float
+    weight_unit: Literal["kg", "st"]
+
+
+# Stored goal schemas
+
+class StoredClassesGoalSchema(BaseModel):
+    """Define stored fields required for class goal presentation."""
+
+    model_config = ConfigDict(strict=True)
+
+    goal_type: Literal["classes"]
+    activity_target: int
+    classes_progress: int = 0
+    target_date: str
+
+
+class StoredWeightGoalSchema(BaseModel):
+    """Define stored fields required for weight goal presentation."""
+
+    model_config = ConfigDict(strict=True)
+
+    goal_type: Literal["weight"]
+    starting_weight: float
+    current_weight: float
+    target_weight: float
+    weight_unit: Literal["kg", "st"]
+    target_date: str
+
+
+class StoredTimePBSchema(BaseModel):
+    """Define stored fields required for time-based goal presentation."""
+
+    model_config = ConfigDict(strict=True)
+
+    goal_type: Literal["pb"]
+    pb_type: Literal["running", "rowing"]
+    pb_start_time: str
+    pb_current_time: str
+
+
+class StoredBenchPressPBSchema(BaseModel):
+    """Define stored fields required for bench press goal presentation."""
+
+    model_config = ConfigDict(strict=True)
+
+    goal_type: Literal["pb"]
+    pb_type: Literal["bench_press"]
+    pb_start_weight: float
+    pb_current_weight: float
+
+
+class StoredPullUpsPBSchema(BaseModel):
+    """Define stored fields required for pull-up goal presentation."""
+
+    model_config = ConfigDict(strict=True)
+
+    goal_type: Literal["pb"]
+    pb_type: Literal["pull_ups"]
+    pb_start_reps: int
+    pb_current_reps: int
+
+
+# Schema mappings
+
+PB_SCHEMAS = {
+    "running": TimePBSchema,
+    "rowing": TimePBSchema,
+    "bench_press": BenchPressPBSchema,
+    "pull_ups": PullUpsPBSchema
+}
+
+GOAL_SCHEMAS = {
+    "classes": ClassesGoalSchema,
+    "weight": WeightGoalSchema
+}
+
+ADVANCE_SCHEMAS = {
+    "classes": ClassesAdvanceSchema,
+    "weight": WeightAdvanceSchema
+}
+
+STORED_GOAL_SCHEMAS = {
+    "classes": StoredClassesGoalSchema,
+    "weight": StoredWeightGoalSchema
+}
+
+STORED_PB_SCHEMAS = {
+    "running": StoredTimePBSchema,
+    "rowing": StoredTimePBSchema,
+    "bench_press": StoredBenchPressPBSchema,
+    "pull_ups": StoredPullUpsPBSchema
+}
+
+
+# Shared schema validation
+
+def _validate_schema(data, schemas, pb_schemas=PB_SCHEMAS):
+    """Select a schema, validate field types and return validity."""
+
+    goal_type = data.get("goal_type")
+
+    if not isinstance(goal_type, str):
         return False
 
     if goal_type == "pb":
-        activity = goal_data.get("pb_type")
-        pb_schema = PB_SCHEMAS.get(activity)
 
-        if pb_schema is None:
+        pb_type = data.get("pb_type")
+
+        if not isinstance(pb_type, str):
             return False
 
-        schema = {**schema, **pb_schema}
+        schema = pb_schemas.get(pb_type)
 
-    for field, expected_type in schema.items():
-        try:
-            goal_data[field] = expected_type(goal_data[field])
+    else:
+        schema = schemas.get(goal_type)
 
-        except (KeyError, ValueError, TypeError):
-            return False
+    if schema is None:
+        return False
 
-    return True
+    try:
+        validated = schema.model_validate(data)
 
-# validate that goal data is within business rules.
+        # Update validated fields while preserving additional dictionary fields.
+        data.update(validated.model_dump())
+
+        return True
+
+    except ValidationError:
+        return False
+
+
+# Goal creation validation
+
+def validate_goal_data_type(goal_data):
+    """Validate and convert goal creation data and return validity."""
+
+    return _validate_schema(goal_data, GOAL_SCHEMAS)
+
+
 def validate_goal_rules(goal_data):
+    """Validate goal creation data against business rules and return validity."""
 
     goal_type = goal_data["goal_type"]
 
     match goal_type:
 
-        # CLASSES
         case "classes":
+
             target = goal_data["activity_target"]
 
-            if target not in (10, 15, 20):
-                return False
+            return target in (10, 15, 20)
 
-            return True
-
-        # WEIGHT
         case "weight":
+
             unit = goal_data["weight_unit"]
-
-            if unit not in ("kg", "st"):
-                return False
-
             current_weight = goal_data["current_weight"]
             target_weight = goal_data["target_weight"]
             duration = goal_data["duration"]
 
-            # Validate permitted duration
+            if unit not in ("kg", "st"):
+                return False
+
             if duration not in (3, 6, 9, 12):
                 return False
 
-            # Validate weight boundaries
+            # Weight boundaries depend on the selected unit.
             if unit == "kg":
+
                 if not 30 <= current_weight <= 250:
                     return False
 
@@ -102,6 +255,7 @@ def validate_goal_rules(goal_data):
                     return False
 
             elif unit == "st":
+
                 if not 4.72 <= current_weight <= 39.37:
                     return False
 
@@ -110,26 +264,17 @@ def validate_goal_rules(goal_data):
 
             return True
 
-        # PERSONAL BEST
         case "pb":
+
             activity = goal_data["pb_type"]
 
             match activity:
 
-                # RUNNING / ROWING
                 case "running" | "rowing":
-                    time_value = goal_data["pb_current_time"]
 
-                    try:
-                        hours, minutes, seconds = map(
-                            int, time_value.split(":")
-                        )
-                    except (ValueError, TypeError):
-                        return False
-
-                    # Validate time format
-                    if not (0 <= minutes < 60 and 0 <= seconds < 60):
-                        return False
+                    hours, minutes, seconds = map(
+                        int, goal_data["pb_current_time"].split(":")
+                    )
 
                     total_seconds = (
                         hours * 3600
@@ -137,103 +282,179 @@ def validate_goal_rules(goal_data):
                         + seconds
                     )
 
-                    # Provisional boundary: 1 second to 24 hours
-                    if not 1 <= total_seconds <= 86400:
-                        return False
+                    # Provisional boundary of one second to 24 hours.
+                    return 1 <= total_seconds <= 86400
 
-                # BENCH PRESS
                 case "bench_press":
+
                     weight = goal_data["pb_current_weight"]
 
-                    # Provisional record-based upper limit
-                    if not 0 < weight <= 372.75:
-                        return False
+                    # Provisional record-based upper limit.
+                    return 0 < weight <= 372.75
 
-                # PULL-UPS
                 case "pull_ups":
+
                     reps = goal_data["pb_current_reps"]
 
-                    # Provisional upper limit
-                    if not 1 <= reps <= 150:
-                        return False
+                    # Provisional upper limit.
+                    return 1 <= reps <= 150
 
                 case _:
                     return False
 
-            return True
-
-        # INVALID GOAL TYPE
         case _:
             return False
-        
 
+
+# Goal advancement validation
 
 def validate_advance_data_type(data):
-    try:
-        goal_type = data["goal_type"]
+    """Validate and convert goal advancement data and return validity."""
 
-        if goal_type == "classes":
-            data["classes_progress"] = int(data["classes_progress"])
-
-        elif goal_type == "weight":
-            data["current_weight"] = float(data["current_weight"])
-
-        elif goal_type == "pb":
-            pb_type = data["pb_type"]
-
-            if pb_type in ["running", "rowing"]:
-                time = data["pb_current_time"]
-                parts = time.split(":")
-
-                if len(parts) != 3:
-                    return False
-
-                hours, minutes, seconds = map(int, parts)
-
-                if not (0 <= minutes < 60 and 0 <= seconds < 60):
-                    return False
-
-            elif pb_type == "bench_press":
-                data["pb_current_weight"] = float(data["pb_current_weight"])
-
-            elif pb_type == "pull_ups":
-                data["pb_current_reps"] = int(data["pb_current_reps"])
-
-            else:
-                return False
-
-        else:
-            return False
-
-        return True
-
-    except (KeyError, ValueError, TypeError, OverflowError):
-        return False
+    return _validate_schema(data, ADVANCE_SCHEMAS)
 
 
 def validate_advance_rules(data):
+    """Validate goal advancement data against business rules and return validity."""
+
     goal_type = data["goal_type"]
 
-    if goal_type == "classes":
-        return data["classes_progress"] >= 0
+    match goal_type:
 
-    elif goal_type == "weight":
-        return data["current_weight"] > 0
+        case "classes":
 
-    elif goal_type == "pb":
-        pb_type = data["pb_type"]
+            return data["classes_progress"] >= 0
 
-        if pb_type in ["running", "rowing"]:
-            hours, minutes, seconds = map(
-                int, data["pb_current_time"].split(":")
+        case "weight":
+
+            unit = data["weight_unit"]
+            current_weight = data["current_weight"]
+
+            if unit == "kg":
+                return 30 <= current_weight <= 250
+
+            elif unit == "st":
+                return 4.72 <= current_weight <= 39.37
+
+            return False
+
+        case "pb":
+
+            # Personal best creation and advancement share identical rules.
+            return validate_goal_rules(data)
+
+        case _:
+            return False
+
+
+# Stored goal validation
+
+def validate_stored_goal_data_type(data):
+    """Validate fields required for current goal model construction."""
+
+    if not isinstance(data.get("_id"), ObjectId):
+        return False
+
+    return _validate_schema(
+        data,
+        STORED_GOAL_SCHEMAS,
+        STORED_PB_SCHEMAS
+    )
+
+
+def validate_stored_goal_rules(data):
+    """Validate stored values required for calculations and presentation."""
+
+    goal_type = data["goal_type"]
+
+    # Ensure stored deadlines can be parsed during goal cleanup.
+    if data.get("target_date") is not None:
+
+        try:
+            date.fromisoformat(data["target_date"])
+
+        except (ValueError, TypeError):
+            return False
+
+    match goal_type:
+
+        case "classes":
+
+            return (
+                data["activity_target"] > 0
+                and data["classes_progress"] >= 0
             )
-            return hours * 3600 + minutes * 60 + seconds > 0
 
-        elif pb_type == "bench_press":
-            return data["pb_current_weight"] > 0
+        case "weight":
 
-        elif pb_type == "pull_ups":
-            return data["pb_current_reps"] >= 1
+            # Ensure weight values are finite and positive.
+            for field in (
+                "starting_weight",
+                "current_weight",
+                "target_weight"
+            ):
 
-    return False
+                if not isfinite(data[field]) or data[field] <= 0:
+                    return False
 
+            return True
+
+        case "pb":
+
+            match data["pb_type"]:
+
+                case "running" | "rowing":
+
+                    # Ensure both times can be converted into seconds.
+                    for field in ("pb_start_time", "pb_current_time"):
+
+                        try:
+                            hours, minutes, seconds = map(
+                                int, data[field].split(":")
+                            )
+
+                        except ValueError:
+                            return False
+
+                        if not (
+                            hours >= 0
+                            and 0 <= minutes < 60
+                            and 0 <= seconds < 60
+                        ):
+                            return False
+
+                        total_seconds = (
+                            hours * 3600
+                            + minutes * 60
+                            + seconds
+                        )
+
+                        if total_seconds <= 0:
+                            return False
+
+                    return True
+
+                case "bench_press":
+
+                    for field in (
+                        "pb_start_weight",
+                        "pb_current_weight"
+                    ):
+
+                        if not isfinite(data[field]) or data[field] <= 0:
+                            return False
+
+                    return True
+
+                case "pull_ups":
+
+                    return (
+                        data["pb_start_reps"] > 0
+                        and data["pb_current_reps"] > 0
+                    )
+
+                case _:
+                    return False
+
+        case _:
+            return False

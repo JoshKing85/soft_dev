@@ -4,7 +4,6 @@ from database.postgres_db import get_connection
 # ACCOUNT REGISTRATION
 
 # Verify unique user email address.
-
 def email_exists(email, connection):
     
     with connection.cursor() as cursor:
@@ -15,8 +14,11 @@ def email_exists(email, connection):
         
         return cursor.fetchone() is not None
 
+
 # Verify password        
 def get_password_hash(email, connection):
+    """Return the stored password hash or None if no user exists."""
+    
     with connection.cursor() as cursor:
         cursor.execute(
             "SELECT password_hash FROM users WHERE LOWER(email) = LOWER(%s)",
@@ -26,8 +28,11 @@ def get_password_hash(email, connection):
         result = cursor.fetchone()
         return result[0] if result else None
 
+
 # Get user ID
 def get_user_ID(email, connection):
+    """Return the user ID or None if no matching user exists."""
+    
     with connection.cursor() as cursor:
         cursor.execute(
             "SELECT user_id FROM users WHERE LOWER(email) = LOWER(%s)",
@@ -40,7 +45,7 @@ def get_user_ID(email, connection):
 
 # Populate postgres database users table with user data    
 def create_user(user_data, connection):
-    
+    """Insert created user into database, return user ID."""
     sql = """
         INSERT INTO users (
             first_name,
@@ -55,28 +60,25 @@ def create_user(user_data, connection):
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING user_id;
     """
+    with connection.cursor() as cursor:
+        cursor.execute(sql,(
 
-    with get_connection() as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(sql,(
+        user_data["first_name"],
+        user_data["last_name"],
+        user_data["email"],
+        user_data["phone_number"],
+        user_data["address"],
+        user_data["date_of_birth"],
+        user_data["gender"],
+        user_data["password_hash"]
+        ))
 
-            user_data["first_name"],
-            user_data["last_name"],
-            user_data["email"],
-            user_data["phone_number"],
-            user_data["address"],
-            user_data["date_of_birth"],
-            user_data["gender"],
-            user_data["password_hash"]
-            ))
-
-            user_id = cursor.fetchone()[0]
+        user_id = cursor.fetchone()[0]
     
     return user_id
 
 
 # Verify membership is unique
-
 def membership_exists(user_id, connection):
     
     with connection.cursor() as cursor:
@@ -89,9 +91,9 @@ def membership_exists(user_id, connection):
 
 
 # Populate memberships with unique user membership
-
 def add_membership(mem_data, connection):
-
+    """ Insert membership into database, return user ID"""
+    
     sql = """
         INSERT INTO memberships (
             user_id,
