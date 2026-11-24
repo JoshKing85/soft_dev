@@ -1,19 +1,15 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>VIA Goals | VIA Health & Fitness</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style/goals.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style/goals.css') }}">
 
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 
 <body>
@@ -22,10 +18,11 @@
 
         <a href="{{ url_for('dashboard.dashboard') }}" class="logo">
             <img src="{{ url_for('static', filename='images/branding/via_title_logo.png') }}"
-                 alt="VIA Health & Fitness">
+                alt="VIA Health & Fitness">
         </a>
 
         <div class="header-actions">
+
             <a href="{{ url_for('landing.landing') }}" class="logout-button">
                 Log Out
             </a>
@@ -36,6 +33,7 @@
 
             <a href="#" class="bookings-nav">Bookings</a>
             <a href="#" class="calendar-nav">Calendar</a>
+
         </div>
 
     </header>
@@ -46,13 +44,453 @@
 
             <!-- LEFT: CURRENT GOALS -->
             <section class="current-goals">
+                <div class="current-goals-heading">
+                    <div>
+                        <h2>Current Goals</h2>
+                        <p>Your active goals and progress.</p>
+                    </div>
+                    <span class="current-goals-count">{{ current | length }} active</span>
+                </div>
 
-                <h2>Current Goals</h2>
-                <p>Your active goals and progress.</p>
 
                 <div class="current-goals-list">
 
-                    <!-- Goal cards populated from the Goals Service -->
+                    {% for goal in current %}
+
+                    {% set percent = goal.progress_percent %}
+                    {% set display_percent = percent if percent is not none else 0 %}
+
+                    <article class="goal-card">
+
+                        <!-- =========================================
+                 CLASSES GOAL
+            ========================================= -->
+
+                        {% if goal.goal_type == "classes" %}
+
+                        {% set completed = goal.classes_progress | default(0, true) | int %}
+                        {% set target = goal.activity_target | int %}
+
+                        <div class="goal-card-banner">
+
+                            <div class="goal-card-banner-title">
+
+                                <span class="goal-card-icon">
+                                    <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                                </span>
+
+                                <div>
+                                    <h3>Classes Goal</h3>
+                                    <span>Monthly attendance</span>
+                                </div>
+
+                            </div>
+
+                            <span class="goal-card-tag">Active</span>
+
+                        </div>
+
+                        <div class="goal-card-body">
+
+                            <div class="goal-card-overview">
+
+                                <!-- Circular progress graph -->
+                                <div class="goal-ring" style="--progress: {{ display_percent }}%;" role="img"
+                                    aria-label="{{ display_percent }} percent completed">
+
+                                    <div class="goal-ring-center">
+                                        <strong>{{ display_percent }}%</strong>
+                                        <small>completed</small>
+                                    </div>
+
+                                </div>
+
+                                <!-- Goal statistics -->
+                                <div class="goal-card-stats">
+
+                                    <div>
+                                        <span class="stat-label">Completed / Target</span>
+
+                                        <strong>
+                                            {{ completed }}
+                                            <span>/ {{ target }}</span>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span class="stat-label">Remaining</span>
+
+                                        <strong>
+                                            {{ [target - completed, 0] | max }}
+                                            <span>classes</span>
+                                        </strong>
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <!-- Horizontal progress bar -->
+                            <div class="goal-progress-heading">
+                                <span>Progress</span>
+                                <strong>{{ display_percent }}%</strong>
+                            </div>
+
+                            <div class="goal-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                                aria-valuenow="{{ display_percent }}">
+
+                                <div class="goal-progress-fill" style="width: {{ display_percent }}%;">
+                                </div>
+
+                            </div>
+
+                            <div class="goal-card-footer">
+                                <i class="bi bi-clock" aria-hidden="true"></i>
+                                Deadline: {{ goal.target_date }}
+                            </div>
+
+                        </div>
+
+
+                        <!-- =========================================
+                 WEIGHT GOAL
+            ========================================= -->
+
+                        {% elif goal.goal_type == "weight" %}
+
+                        <div class="goal-card-banner">
+
+                            <div class="goal-card-banner-title">
+
+                                <span class="goal-card-icon">
+                                    <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                                </span>
+
+                                <div>
+                                    <h3>Weight Goal</h3>
+                                    <span>Weight management</span>
+                                </div>
+
+                            </div>
+
+                            <span class="goal-card-tag">Active</span>
+
+                        </div>
+
+                        <div class="goal-card-body">
+
+                            <div class="goal-card-overview">
+
+                                <!-- Circular progress graph -->
+                                {% if percent is not none %}
+
+                                <div class="goal-ring" style="--progress: {{ display_percent }}%;" role="img"
+                                    aria-label="{{ display_percent }} percent completed">
+
+                                    <div class="goal-ring-center">
+                                        <strong>{{ display_percent }}%</strong>
+                                        <small>completed</small>
+                                    </div>
+
+                                </div>
+
+                                {% else %}
+
+                                <div class="goal-ring goal-ring-pending">
+
+                                    <div class="goal-ring-center">
+                                        <i class="bi bi-graph-up-arrow"></i>
+                                        <small>tracking</small>
+                                    </div>
+
+                                </div>
+
+                                {% endif %}
+
+                                <!-- Goal statistics -->
+                                <div class="goal-card-stats">
+
+                                    {% if goal.starting_weight is defined %}
+
+                                    <div>
+                                        <span class="stat-label">Starting weight</span>
+
+                                        <strong>
+                                            {{ goal.starting_weight }}
+                                            <span>{{ goal.weight_unit }}</span>
+                                        </strong>
+                                    </div>
+
+                                    {% endif %}
+
+                                    <div>
+                                        <span class="stat-label">Current weight</span>
+
+                                        <strong>
+                                            {{ goal.current_weight }}
+                                            <span>{{ goal.weight_unit }}</span>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span class="stat-label">Target weight</span>
+
+                                        <strong>
+                                            {{ goal.target_weight }}
+                                            <span>{{ goal.weight_unit }}</span>
+                                        </strong>
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <!-- Horizontal progress bar -->
+                            {% if percent is not none %}
+
+                            <div class="goal-progress-heading">
+                                <span>Progress</span>
+                                <strong>{{ display_percent }}%</strong>
+                            </div>
+
+                            <div class="goal-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                                aria-valuenow="{{ display_percent }}">
+
+                                <div class="goal-progress-fill" style="width: {{ display_percent }}%;">
+                                </div>
+
+                            </div>
+
+                            {% else %}
+
+                            <p class="goal-card-note">
+                                Progress unavailable: starting weight not recorded.
+                            </p>
+
+                            {% endif %}
+
+                            <div class="goal-card-footer">
+                                <i class="bi bi-clock" aria-hidden="true"></i>
+                                Deadline: {{ goal.target_date }}
+                            </div>
+
+                        </div>
+
+
+                        <!-- =========================================
+                            PERSONAL BEST GOAL
+                        ========================================= -->
+
+                        {% elif goal.goal_type == "pb" %}
+
+                        <div class="goal-card-banner">
+
+                            <div class="goal-card-banner-title">
+
+                                <span class="goal-card-icon">
+                                    <i class="bi bi-trophy" aria-hidden="true"></i>
+                                </span>
+
+                                <div>
+                                    <h3>
+                                        {{ goal.pb_type | replace("_", " ") | title }}
+                                        Goal
+                                    </h3>
+
+                                    <span>Personal best</span>
+                                </div>
+
+                            </div>
+
+                            <span class="goal-card-tag">Active</span>
+
+                        </div>
+
+                        <div class="goal-card-body">
+
+                            <div class="goal-card-overview">
+
+                                <!-- Circular progress graph -->
+                                {% if percent is not none %}
+
+                                <div class="goal-ring" style="--progress: {{ display_percent }}%;" role="img"
+                                    aria-label="{{ display_percent }} percent completed">
+
+                                    <div class="goal-ring-center">
+                                        <strong>{{ display_percent }}%</strong>
+                                        <small>completed</small>
+                                    </div>
+
+                                </div>
+
+                                {% else %}
+
+                                <div class="goal-ring goal-ring-pending">
+
+                                    <div class="goal-ring-center">
+                                        <i class="bi bi-award"></i>
+                                        <small>tracking</small>
+                                    </div>
+
+                                </div>
+
+                                {% endif %}
+
+                                <!-- Personal Best statistics -->
+                                <div class="goal-card-stats">
+
+                                    <!-- RUNNING / ROWING -->
+                                    {% if goal.pb_type in ["running", "rowing"] %}
+
+                                    {% if goal.pb_start_time is defined %}
+
+                                    <div>
+                                        <span class="stat-label">Starting time</span>
+                                        <strong>{{ goal.pb_start_time }}</strong>
+                                    </div>
+
+                                    {% endif %}
+
+                                    <div>
+                                        <span class="stat-label">Current best</span>
+                                        <strong>{{ goal.pb_current_time }}</strong>
+                                    </div>
+
+                                    <div>
+                                        <span class="stat-label">Target time</span>
+
+                                        <strong>
+                                            {{ goal.display_target | default("Unavailable", true) }}
+                                        </strong>
+                                    </div>
+
+
+                                    <!-- BENCH PRESS -->
+                                    {% elif goal.pb_type == "bench_press" %}
+
+                                    {% if goal.pb_start_weight is defined %}
+
+                                    <div>
+                                        <span class="stat-label">Starting best</span>
+
+                                        <strong>
+                                            {{ goal.pb_start_weight }}
+                                            <span>kg</span>
+                                        </strong>
+                                    </div>
+
+                                    {% endif %}
+
+                                    <div>
+                                        <span class="stat-label">Current best</span>
+
+                                        <strong>
+                                            {{ goal.pb_current_weight }}
+                                            <span>kg</span>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span class="stat-label">Target best</span>
+
+                                        <strong>
+                                            {{ goal.display_target | default("Unavailable", true) }}
+                                            {% if goal.display_target is defined %}
+                                            <span>kg</span>
+                                            {% endif %}
+                                        </strong>
+                                    </div>
+
+
+                                    <!-- PULL-UPS -->
+                                    {% elif goal.pb_type == "pull_ups" %}
+
+                                    {% if goal.pb_start_reps is defined %}
+
+                                    <div>
+                                        <span class="stat-label">Starting best</span>
+
+                                        <strong>
+                                            {{ goal.pb_start_reps }}
+                                            <span>reps</span>
+                                        </strong>
+                                    </div>
+
+                                    {% endif %}
+
+                                    <div>
+                                        <span class="stat-label">Current best</span>
+
+                                        <strong>
+                                            {{ goal.pb_current_reps }}
+                                            <span>reps</span>
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span class="stat-label">Target best</span>
+
+                                        <strong>
+                                            {{ goal.display_target | default("Unavailable", true) }}
+                                            {% if goal.display_target is defined %}
+                                            <span>reps</span>
+                                            {% endif %}
+                                        </strong>
+                                    </div>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                            <!-- Horizontal progress bar -->
+                            {% if percent is not none %}
+
+                            <div class="goal-progress-heading">
+                                <span>Progress</span>
+                                <strong>{{ display_percent }}%</strong>
+                            </div>
+
+                            <div class="goal-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                                aria-valuenow="{{ display_percent }}">
+
+                                <div class="goal-progress-fill" style="width: {{ display_percent }}%;">
+                                </div>
+
+                            </div>
+
+                            {% else %}
+
+                            <p class="goal-card-note">
+                                Progress unavailable: starting performance not recorded.
+                            </p>
+
+                            {% endif %}
+
+                        </div>
+
+                        {% endif %}
+
+                    </article>
+
+                    {% else %}
+
+                    <!-- =========================================
+                        NO ACTIVE GOALS
+                    ========================================= -->
+
+                    <div class="goal-card goal-card-empty">
+
+                        <i class="bi bi-bullseye" aria-hidden="true"></i>
+
+                        <h3>No active goals</h3>
+
+                        <p>Create a goal to begin your journey!</p>
+
+                    </div>
+
+                    {% endfor %}
 
                 </div>
 
@@ -68,46 +506,40 @@
                 <!-- MANAGEMENT TABS -->
                 <div class="manage-goal-tabs">
 
-                    <button type="button"
-                            class="manage-tab active"
-                            data-manage="create">
+                    <button type="button" class="manage-tab active" data-manage="create">
                         Create Goal
                     </button>
 
-                    <button type="button"
-                            class="manage-tab"
-                            data-manage="advance">
+                    <button type="button" class="manage-tab" data-manage="advance">
                         Advance Progress
                     </button>
 
-                    <button type="button"
-                            class="manage-tab"
-                            data-manage="delete">
+                    <button type="button" class="manage-tab" data-manage="delete">
                         Delete Goal
                     </button>
 
                 </div>
 
+                <!-- FLASH MESSAGES -->
                 {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="goal-message {{ category }}">
-                                {{ message }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
+                {% if messages %}
+                {% for category, message in messages %}
+                <div class="goal-message {{ category }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+                {% endif %}
                 {% endwith %}
+
+
                 <!-- CREATE GOAL -->
-                <div class="manage-panel"
-                     id="create-panel">
+                <div class="manage-panel" id="create-panel">
 
                     <h3>Create a New Goal</h3>
 
                     <form method="POST" id="create-goal-form">
 
-                        <input type="hidden"
-                               name="action"
-                               value="create">
+                        <input type="hidden" name="action" value="create">
 
                         <!-- GOAL CATEGORIES -->
                         <div class="goal-categories">
@@ -115,26 +547,31 @@
                             <button type="button"
                                     data-category="classes"
                                     class="active">
-                                Classes
+
+                                <i class="bi bi-activity" aria-hidden="true"></i>
+                                <span>Classes</span>
+
                             </button>
 
                             <button type="button"
                                     data-category="weight">
-                                Weight
+
+                                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                                <span>Weight</span>
+
                             </button>
 
                             <button type="button"
                                     data-category="pb">
-                                Personal Best
+
+                                <i class="bi bi-trophy" aria-hidden="true"></i>
+                                <span>Personal Best</span>
+
                             </button>
 
                         </div>
 
-                        <input type="hidden"
-                               id="goal_type"
-                               name="goal_type"
-                               value="classes">
-
+                        <input type="hidden" id="goal_type" name="goal_type" value="classes">
 
                         <div id="goal-fields">
 
@@ -145,9 +582,7 @@
                                     Number of Classes in One Month
                                 </label>
 
-                                <select id="activity_target"
-                                        name="activity_target"
-                                        required>
+                                <select id="activity_target" name="activity_target" required>
                                     <option value="">Select Target</option>
                                     <option value="10">10</option>
                                     <option value="15">15</option>
@@ -155,16 +590,24 @@
                                 </select>
 
                                 <div class="goal-period">
+
                                     <label>Goal Period (30 Days)</label>
 
-                                    <p>Start: {{ start_date.strftime('%d/%m/%Y') }}</p>
-                                    <p>Finish: {{ end_date.strftime('%d/%m/%Y') }}</p>
+                                    <p>
+                                        Start:
+                                        {{ start_date.strftime('%d/%m/%Y') }}
+                                    </p>
+
+                                    <p>
+                                        Finish:
+                                        {{ end_date.strftime('%d/%m/%Y') }}
+                                    </p>
+
                                 </div>
 
                             </div>
 
 
-                            
                             <!-- WEIGHT -->
                             <div class="weight-fields" hidden>
 
@@ -174,13 +617,8 @@
 
                                 <div class="current-input">
 
-                                    <input type="number"
-                                        id="current_weight"
-                                        name="current_weight"
-                                        min="1"
-                                        step="0.1"
-                                        placeholder="Enter weight"
-                                        disabled>
+                                    <input type="number" id="current_weight" name="current_weight" min="1" step="0.1"
+                                        placeholder="Enter weight" disabled>
 
                                 </div>
 
@@ -190,13 +628,8 @@
 
                                 <div class="target-input">
 
-                                    <input type="number"
-                                        id="target_weight"
-                                        name="target_weight"
-                                        min="1"
-                                        step="0.1"
-                                        placeholder="Enter weight"
-                                        disabled>
+                                    <input type="number" id="target_weight" name="target_weight" min="1" step="0.1"
+                                        placeholder="Enter weight" disabled>
 
                                 </div>
 
@@ -206,9 +639,7 @@
                                         Weight Unit
                                     </label>
 
-                                    <select id="weight_unit"
-                                            name="weight_unit"
-                                            disabled>
+                                    <select id="weight_unit" name="weight_unit" disabled>
                                         <option value="kg">kg</option>
                                         <option value="st">stone</option>
                                     </select>
@@ -221,9 +652,7 @@
                                         Goal Duration
                                     </label>
 
-                                    <select id="duration"
-                                            name="duration"
-                                            disabled>
+                                    <select id="duration" name="duration" disabled>
                                         <option value="3">3 Months</option>
                                         <option value="6">6 Months</option>
                                         <option value="9">9 Months</option>
@@ -235,7 +664,6 @@
                             </div>
 
 
-
                             <!-- PERSONAL BEST -->
                             <div class="pb-fields" hidden>
 
@@ -243,16 +671,13 @@
                                     Personal Best Activity
                                 </label>
 
-                                <select id="pb_type"
-                                        name="pb_type"
-                                        disabled>
+                                <select id="pb_type" name="pb_type" disabled>
                                     <option value="">Select Activity</option>
                                     <option value="running">Running - 5 Miles</option>
                                     <option value="rowing">Rowing - 2 Miles</option>
                                     <option value="bench_press">Bench Press</option>
                                     <option value="pull_ups">Pull-Ups</option>
                                 </select>
-
 
                                 <!-- RUNNING / ROWING -->
                                 <div class="pb-time-fields" hidden>
@@ -261,20 +686,15 @@
                                         Current Best Time
                                     </label>
 
-                                    <input type="text"
-                                           id="pb_current_time"
-                                           name="pb_current_time"
-                                           placeholder="HH:MM:SS"
-                                           pattern="[0-9]{2}:[0-5][0-9]:[0-5][0-9]"
-                                           disabled>
+                                    <input type="text" id="pb_current_time" name="pb_current_time"
+                                        placeholder="HH:MM:SS" pattern="[0-9]{2}:[0-5][0-9]:[0-5][0-9]" disabled>
 
-                                    <p>Target Time (15% Faster):
+                                    <p>
+                                        Target Time (15% Faster):
                                         <span id="pb_target_time"></span>
                                     </p>
 
-
                                 </div>
-
 
                                 <!-- BENCH PRESS -->
                                 <div class="pb-bench-fields" hidden>
@@ -283,19 +703,15 @@
                                         Current Best Bench Press (kg)
                                     </label>
 
-                                    <input type="number"
-                                           id="pb_current_weight"
-                                           name="pb_current_weight"
-                                           min="1"
-                                           step="0.5"
-                                           disabled>
+                                    <input type="number" id="pb_current_weight" name="pb_current_weight" min="1"
+                                        step="0.5" disabled>
 
-                                    <p>Target Press (15% Heavier):
+                                    <p>
+                                        Target Press (15% Heavier):
                                         <span id="pb_target_weight"></span>
                                     </p>
 
                                 </div>
-
 
                                 <!-- PULL-UPS -->
                                 <div class="pb-pullups-fields" hidden>
@@ -304,16 +720,14 @@
                                         Current Maximum Pull-Ups
                                     </label>
 
-                                    <input type="number"
-                                           id="pb_current_reps"
-                                           name="pb_current_reps"
-                                           min="1"
-                                           step="1"
-                                           disabled>
+                                    <input type="number" id="pb_current_reps" name="pb_current_reps" min="1" step="1"
+                                        disabled>
 
-                                    <p>Target Pull-Ups (15% More):
+                                    <p>
+                                        Target Pull-Ups (15% More):
                                         <span id="pb_target_reps"></span>
                                     </p>
+
                                 </div>
 
                             </div>
@@ -330,34 +744,161 @@
 
 
                 <!-- ADVANCE PROGRESS -->
-                <div class="manage-panel"
-                     id="advance-panel"
-                     hidden>
+                <div class="manage-panel" id="advance-panel" hidden>
 
                     <h3>Advance Progress</h3>
                     <p>Record your latest progress towards an active goal.</p>
 
                     <form method="POST" id="advance-goal-form">
 
-                        <input type="hidden"
-                               name="action"
-                               value="advance">
+                        <input type="hidden" name="action" value="update">
 
-                        <label for="advance-goal-type">
-                            Select Active Goal
-                        </label>
+                        <!-- GOAL CATEGORIES -->
+                        <div class="goal-categories">
 
-                        <select id="advance-goal-type"
-                                name="goal_type"
-                                required>
-                            <option value="">Select Goal</option>
-                            <option value="classes">Classes</option>
-                            <option value="weight">Weight</option>
-                            <option value="pb">Personal Best</option>
-                        </select>
+                            <button type="button" data-category="classes" class="active">
+                                Classes
+                            </button>
 
-                        <!-- Category-specific progress fields to be implemented -->
-                        <div id="advance-fields"></div>
+                            <button type="button" data-category="weight">
+                                Weight
+                            </button>
+
+                            <button type="button" data-category="pb">
+                                Personal Best
+                            </button>
+
+                        </div>
+
+                        <input type="hidden" id="advance_goal_type" name="goal_type" value="classes">
+
+                        <!-- CLASSES -->
+                        <div class="goal-fields" data-fields="classes">
+
+                            {% for goal in current %}
+                            {% if goal.goal_type == "classes" %}
+
+                            <input type="hidden" name="goal_id" value="{{ goal._id }}">
+
+                            <h4>Classes Goal</h4>
+
+                            <p>
+                                Target:
+                                {{ goal.activity_target }} classes
+                            </p>
+
+                            <label for="classes_progress">
+                                Classes Completed
+                            </label>
+
+                            <input type="number" id="classes_progress" name="classes_progress" min="0">
+
+                            {% endif %}
+                            {% endfor %}
+
+                        </div>
+
+
+                        <!-- WEIGHT -->
+                        <div class="goal-fields" data-fields="weight" hidden>
+
+                            {% for goal in current %}
+                            {% if goal.goal_type == "weight" %}
+
+                            <input type="hidden" name="goal_id" value="{{ goal._id }}" disabled>
+
+                            <h4>Weight Goal</h4>
+
+                            <p>
+                                Target:
+                                {{ goal.target_weight }}
+                                {{ goal.weight_unit }}
+                            </p>
+
+                            <label for="advance_current_weight">
+                                Current Weight
+                            </label>
+
+                            <input type="number" id="advance_current_weight" name="current_weight" min="0" step="0.1"
+                                value="{{ goal.current_weight }}" disabled>
+
+                            <span>{{ goal.weight_unit }}</span>
+
+                            {% endif %}
+                            {% endfor %}
+
+                        </div>
+
+
+                        <!-- PERSONAL BEST -->
+                        <div class="goal-fields" data-fields="pb" hidden>
+
+                            {% for goal in current %}
+                            {% if goal.goal_type == "pb" %}
+
+                            <input type="hidden" name="goal_id" value="{{ goal._id }}" disabled>
+
+                            <input type="hidden" name="pb_type" value="{{ goal.pb_type }}" disabled>
+
+                            <!-- RUNNING / ROWING -->
+                            {% if goal.pb_type in ["running", "rowing"] %}
+
+                            <h4>
+                                {{ goal.pb_type | replace("_", " ") | title }}
+                                Personal Best
+                            </h4>
+
+                            <p>
+                                Current Best:
+                                {{ goal.pb_current_time }}
+                            </p>
+
+                            <label for="advance_pb_time">
+                                New Best Time
+                            </label>
+
+                            <input type="text" id="advance_pb_time" name="pb_current_time" placeholder="HH:MM:SS"
+                                pattern="[0-9]{2}:[0-5][0-9]:[0-5][0-9]" disabled>
+
+                            <!-- BENCH PRESS -->
+                            {% elif goal.pb_type == "bench_press" %}
+
+                            <h4>Bench Press Personal Best</h4>
+
+                            <p>
+                                Current Best:
+                                {{ goal.pb_current_weight }} kg
+                            </p>
+
+                            <label for="advance_pb_weight">
+                                New Best Weight (kg)
+                            </label>
+
+                            <input type="number" id="advance_pb_weight" name="pb_current_weight" min="1" step="0.5"
+                                disabled>
+
+                            <!-- PULL-UPS -->
+                            {% elif goal.pb_type == "pull_ups" %}
+
+                            <h4>Pull-Ups Personal Best</h4>
+
+                            <p>
+                                Current Best:
+                                {{ goal.pb_current_reps }} reps
+                            </p>
+
+                            <label for="advance_pb_reps">
+                                New Maximum Pull-Ups
+                            </label>
+
+                            <input type="number" id="advance_pb_reps" name="pb_current_reps" min="1" step="1" disabled>
+
+                            {% endif %}
+
+                            {% endif %}
+                            {% endfor %}
+
+                        </div>
 
                         <button type="submit" class="set-goal-button">
                             Update Progress
@@ -369,32 +910,43 @@
 
 
                 <!-- DELETE GOAL -->
-                <div class="manage-panel"
-                     id="delete-panel"
-                     hidden>
+                <div class="manage-panel" id="delete-panel" hidden>
 
                     <h3>Delete Goal</h3>
                     <p>Select an existing goal to delete.</p>
 
-                    <form method="POST"
-                          id="delete-goal-form"
-                          onsubmit="return confirm('Are you sure you want to delete this goal?');">
+                    <form method="POST" id="delete-goal-form"
+                        onsubmit="return confirm('Are you sure you want to delete this goal?');">
 
-                        <input type="hidden"
-                               name="action"
-                               value="delete">
+                        <input type="hidden" name="action" value="delete">
 
-                        <label for="delete-goal-type">
+                        <label for="delete-goal-id">
                             Select Goal
                         </label>
 
-                        <select id="delete-goal-type"
-                                name="goal_type"
-                                required>
+                        <select id="delete-goal-id" name="goal_id" required>
+
                             <option value="">Select Goal</option>
-                            <option value="classes">Classes</option>
-                            <option value="weight">Weight</option>
-                            <option value="pb">Personal Best</option>
+
+                            {% for goal in current %}
+
+                            <option value="{{ goal._id }}">
+
+                                {% if goal.goal_type == "classes" %}
+                                Classes
+
+                                {% elif goal.goal_type == "weight" %}
+                                Weight
+
+                                {% elif goal.goal_type == "pb" %}
+                                {{ goal.pb_type | replace("_", " ") | title }}
+
+                                {% endif %}
+
+                            </option>
+
+                            {% endfor %}
+
                         </select>
 
                         <button type="submit" class="delete-goal-button">
@@ -411,8 +963,10 @@
 
     </main>
 
+
     <script>
-        // Manage Goals tabs
+
+        // MANAGEMENT TABS
         const manageTabs = document.querySelectorAll(".manage-tab");
 
         const managePanels = {
@@ -423,22 +977,31 @@
 
         manageTabs.forEach(button => {
             button.addEventListener("click", () => {
+
                 const selected = button.dataset.manage;
 
                 manageTabs.forEach(tab => {
-                    tab.classList.toggle("active", tab === button);
+                    tab.classList.toggle(
+                        "active",
+                        tab === button
+                    );
                 });
 
                 Object.entries(managePanels).forEach(([name, panel]) => {
                     panel.hidden = name !== selected;
                 });
+
             });
         });
 
 
-        // Create Goal category switching
+        // CREATE GOAL CATEGORY SWITCHING
         const goalForm = document.getElementById("create-goal-form");
-        const categoryButtons = goalForm.querySelectorAll(".goal-categories button");
+
+        const categoryButtons = goalForm.querySelectorAll(
+            ".goal-categories button"
+        );
+
         const goalType = document.getElementById("goal_type");
 
         const categoryFields = {
@@ -458,21 +1021,27 @@
 
         // Enable or disable form fields
         function setFieldGroup(group, visible) {
+
             group.hidden = !visible;
 
             group.querySelectorAll("input, select").forEach(field => {
+
                 field.disabled = !visible;
 
                 if (field.type !== "hidden") {
                     field.required = visible;
                 }
+
             });
         }
 
 
         // Switch Personal Best input fields
         function updatePersonalBestFields() {
-            const selected = goalType.value === "pb" ? pbType.value : "";
+
+            const selected = goalType.value === "pb"
+                ? pbType.value
+                : "";
 
             setFieldGroup(
                 pbFields.time,
@@ -488,11 +1057,13 @@
                 pbFields.pull_ups,
                 selected === "pull_ups"
             );
+
         }
 
 
-        // Switch goal category
+        // Switch Create Goal category
         function selectGoalCategory(category) {
+
             goalType.value = category;
 
             categoryButtons.forEach(button => {
@@ -507,10 +1078,10 @@
             });
 
             updatePersonalBestFields();
+
         }
 
 
-        // Category button event listeners
         categoryButtons.forEach(button => {
             button.addEventListener("click", () => {
                 selectGoalCategory(button.dataset.category);
@@ -518,13 +1089,67 @@
         });
 
 
-        // Personal Best activity selection
-        pbType.addEventListener("change", updatePersonalBestFields);
+        pbType.addEventListener(
+            "change",
+            updatePersonalBestFields
+        );
 
-
-        // Set initial category
         selectGoalCategory("classes");
+
+
+        // ADVANCE PROGRESS CATEGORY SWITCHING
+        const advanceForm = document.getElementById("advance-goal-form");
+
+        const advanceButtons = advanceForm.querySelectorAll(
+            ".goal-categories button"
+        );
+
+        const advanceGoalType = document.getElementById(
+            "advance_goal_type"
+        );
+
+        const advanceFields = advanceForm.querySelectorAll(
+            "[data-fields]"
+        );
+
+
+        function selectAdvanceCategory(category) {
+
+            advanceGoalType.value = category;
+
+            advanceButtons.forEach(button => {
+                button.classList.toggle(
+                    "active",
+                    button.dataset.category === category
+                );
+            });
+
+            advanceFields.forEach(group => {
+
+                const visible = group.dataset.fields === category;
+
+                group.hidden = !visible;
+
+                group.querySelectorAll("input, select").forEach(field => {
+                    field.disabled = !visible;
+                });
+
+            });
+
+        }
+
+
+        advanceButtons.forEach(button => {
+            button.addEventListener("click", () => {
+                selectAdvanceCategory(button.dataset.category);
+            });
+        });
+
+
+        selectAdvanceCategory("classes");
+
     </script>
 
 </body>
+
 </html>

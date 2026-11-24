@@ -1,6 +1,7 @@
 from bson.int64 import Int64
-from pymongo.errors import PyMongoError
+from pymongo.errors import DuplicateKeyError, PyMongoError
 from database.mongo_db import db
+
 
 
 def create_profile(user_id, fitness_data, advertising_consent):
@@ -27,19 +28,28 @@ def delete_profile(user_id):
 def get_user_goals(user_id):
     return list(db.goals.find({"user_id": user_id}))
 
-def delete_goal(user_id, goal_type):
+def delete_goal(user_id, goal_id):
     return db.goals.delete_one({
         "user_id": user_id,
-        "goal_type": goal_type
+        "_id": goal_id
     })
 
 def insert_goal(user_id, goal_data):
-    goals = get_user_goals(user_id)
-
-    for goal in goals:
-        if goal["goal_type"] == goal_data["goal_type"]:
-            return False
-
     goal_data["user_id"] = user_id
-    db.goals.insert_one(goal_data)
-    return True
+
+    try:
+        db.goals.insert_one(goal_data)
+        return True
+
+    except DuplicateKeyError:
+        return False
+
+    except PyMongoError as error:
+        print(f"MongoDB insertion failed: {error}")
+        return None
+
+def update_goal(user_id, ob_id, field, current):
+    return db.goals.update_one(
+        {"user_id": user_id, "_id": ob_id},
+        {"$set": {field: current}}
+    )
