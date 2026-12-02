@@ -4,6 +4,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-client = MongoClient(os.environ["Atlas_URL"])
+client = MongoClient(os.environ["ATLAS_URL"])
 
 db = client["VIA-Database"]
