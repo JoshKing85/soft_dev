@@ -34,7 +34,7 @@
 
                 <form action="{{ url_for('login.login') }}" method="POST">
                     {% if error %}
-                        <p class="login-error">TEST ERROR</p>
+                        <p class="login-error">{{ error }}</p>
                     {% endif %}
                     <label for="email">Email</label>
                     <input type="email"

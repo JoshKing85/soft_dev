@@ -35,14 +35,52 @@ def get_user_ID(email, connection):
     
     with connection.cursor() as cursor:
         cursor.execute(
-            "SELECT user_id FROM users WHERE LOWER(email) = LOWER(%s)",
+            "SELECT user_id, two_factor_enabled FROM users WHERE LOWER(email) = LOWER(%s)",
             (email,)
+        )
+
+        result = cursor.fetchone()
+        return result if result else None
+    
+
+def get_user_email(user_id, connection):
+    """Return the email or None if no matching user ID exists."""
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT email FROM users WHERE user_id = %s",
+            (user_id,)
         )
 
         result = cursor.fetchone()
         return result[0] if result else None
 
+def get_totp_secret(user_id, connection):
+    """Retrieve the user's stored TOTP secret."""
 
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT totp_secret FROM users WHERE user_id = %s",
+            (user_id,)
+        )
+
+        result = cursor.fetchone()
+        return result[0] if result else None
+    
+def enable_two_factor(user_id, secret, connection):
+    """Enable two-factor authentication for the verified secret."""
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "UPDATE users SET two_factor_enabled = TRUE "
+            "WHERE user_id = %s AND totp_secret = %s "
+            "AND two_factor_enabled = FALSE",
+            (user_id, secret)
+        )
+
+        return cursor.rowcount == 1
+    
+    
 # Populate postgres database users table with user data    
 def create_user(user_data, connection):
     """Insert created user into database, return user ID."""
@@ -56,6 +94,7 @@ def create_user(user_data, connection):
             date_of_birth,
             gender,
             password_hash
+
         )
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING user_id;
@@ -118,3 +157,17 @@ def add_membership(mem_data, connection):
         user_id = cursor.fetchone()[0]
 
     return user_id
+
+def insert_secret(user_id, totp_secret, connection):
+    """Store the TOTP secret and return whether a row was updated."""
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "UPDATE users SET totp_secret = %s "
+            "WHERE user_id = %s AND two_factor_enabled = FALSE;",
+            (totp_secret, user_id)
+        )
+
+        return cursor.rowcount == 1
+
+    

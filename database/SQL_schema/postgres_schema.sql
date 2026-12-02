@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS users(
     date_of_birth DATE NOT NULL,
     gender VARCHAR(30) NOT NULL,
     password_hash TEXT NOT NULL,
+    two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    totp_secret TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -44,6 +46,8 @@ CREATE TABLE IF NOT EXISTS memberships(
 
     PRIMARY KEY(user_id, memp_id)
 );
+
+
 
 
 

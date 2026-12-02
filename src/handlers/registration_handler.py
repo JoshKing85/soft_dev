@@ -4,6 +4,8 @@ from flask import (
     request, 
     session)
 
+import secrets
+from datetime import datetime, timedelta, timezone
 from werkzeug.security import generate_password_hash
 
 from src.schemas.registration_schema import (
@@ -11,7 +13,8 @@ from src.schemas.registration_schema import (
     validate_user_rules
 )
 
-from src.services.registration_service import registration
+from src.services.registration_service import (registration, validate_verification_code)
+from src.services.email_service import send_verification_email
 
 
 def handle_registration_step(step, registration_data):
@@ -73,16 +76,30 @@ def handle_user_details(registration_data):
             registration_data=user_data
         )
 
-    # Hash password and remove plaintext credentials.
+    # Hash password and remove plaintext credentials to store in cookie.
     user_data["password_hash"] = generate_password_hash(user_data["password"])
 
     user_data.pop("password")
     user_data.pop("confirm_password")
 
     registration_data["user_data"] = user_data
+   
+   # Create verification data and store in session
+    code = str(secrets.randbelow(900000) + 100000)
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=2)
+    
+    registration_data["email_verification"] = {
+        "email": user_data["email"],
+        "code": code,
+        "expires_at": expiry,
+        "attempts": 0,
+        "verified": False}
+    
+    send_verification_email(user_data["email"], code)
+
     session["registration_data"] = registration_data
 
-    return redirect(url_for("signup.signup", step=2))
+    return redirect(url_for("signup.verify_email"))
 
 
 def handle_membership_selection(registration_data):
@@ -177,3 +194,32 @@ def handle_confirmation(registration_data):
     session.pop("registration_data", None)
 
     return redirect(url_for("signup.registration_success"))
+
+
+def handle_email_verification(registration_data):
+    """Process email verification and return the outcome."""
+
+    code = request.form.get("verification_code", "")
+    result = validate_verification_code(registration_data, code)
+
+    verification_data = registration_data["email_verification"]
+
+    if result == "verified":
+        verification_data["verified"] = True
+        verification_data.pop("code", None)
+        session["registration_data"] = registration_data
+
+        return "verified"
+
+    if result == "invalid":
+        verification_data["attempts"] += 1
+
+        if verification_data["attempts"] < 3:
+            session["registration_data"] = registration_data
+            return "invalid"
+
+        result = "locked"
+
+    session.pop("registration_data", None)
+
+    return result

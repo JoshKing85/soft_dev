@@ -1,5 +1,5 @@
-
 from flask import Flask
+from flask_session import Session
 from src.routes.landing_route import landing_bp
 from src.routes.dev_page_route import development_bp
 from src.routes.login_route import login_bp
@@ -16,15 +16,31 @@ from src.handlers.global_handler import (
     register_not_found_handler,
     register_server_error)
 
+from database.mongo_db import (client, db)
+from pymongo.errors import ServerSelectionTimeoutError, AutoReconnect
+
 app = Flask(
     __name__,
     template_folder="src/templates",
     static_folder="src/static"
 )
 
-# JSON web token config
+# JSON web token configs
 app.secret_key = "temporary-development-key"
 app.config["JWT_SECRET_KEY"] = app.secret_key
+
+# Server-side session configs
+app.config["SESSION_TYPE"] = "mongodb"
+app.config["SESSION_MONGODB"] = client
+app.config["SESSION_MONGODB_DB"] = db.name
+app.config["SESSION_MONGODB_COLLECT"] = "sessions"
+
+try:
+    Session(app)
+except (ServerSelectionTimeoutError, AutoReconnect) as e:
+    app.logger.critical("Failed to initialise MongoDB session storage: %s", e)
+    raise SystemExit(1)
+
 
 # Routes registraition
 app.register_blueprint(landing_bp)

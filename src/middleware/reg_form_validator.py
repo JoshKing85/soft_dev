@@ -16,7 +16,7 @@ ALLOWED_FIELDS = {
     },
 
     3:{
-        "step", "exercise_types", "classes", "prefered_time"
+        "step", "exercise_types", "classes", "preferred_time"
     },
 
     4:{

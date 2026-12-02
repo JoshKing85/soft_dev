@@ -1,0 +1,93 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background-color: #f4f7fb;
+    background-image: url("../images/branding/background.svg");
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    color: #073779;
+}
+
+main {
+    width: 100%;
+    max-width: 520px;
+    padding: 40px;
+    background-color: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(7, 55, 121, 0.12);
+    text-align: center;
+}
+
+.via-logo {
+    width: 240px;
+    max-width: 100%;
+    margin-bottom: 30px;
+}
+
+.success-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 25px;
+    border-radius: 50%;
+    background-color: #e8f7ef;
+    color: #219653;
+    font-size: 40px;
+}
+
+h1 {
+    font-size: 28px;
+    margin: 0 0 20px;
+    color: #073779;
+}
+
+p {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #526174;
+    margin: 10px 0;
+}
+
+.login-button {
+    display: block;
+    width: 100%;
+    margin-top: 30px;
+    padding: 14px 20px;
+    background-color: #073779;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: background-color 0.2s ease;
+}
+
+.login-button:hover {
+    background-color: #005b9f;
+}
+
+.login-button:focus-visible {
+    outline: 3px solid #00a9e5;
+    outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+    main {
+        padding: 30px 20px;
+    }
+
+    h1 {
+        font-size: 23px;
+    }
+}

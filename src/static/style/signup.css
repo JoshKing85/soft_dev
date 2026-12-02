@@ -562,6 +562,67 @@ main {
     line-height: 1.6;
     color: #64748b;
 }
+/* Email Verification */
+.verification-page {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 60px 0;
+}
+
+.verification-content {
+    margin-bottom: 0;
+}
+
+.verification-instructions {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #64748b;
+    margin-bottom: 30px;
+}
+
+.verification-input {
+    align-items: center;
+}
+
+.verification-input input {
+    max-width: 280px;
+    min-height: 65px;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: 10px;
+    text-align: center;
+}
+
+.verification-expiry {
+    font-size: 13px;
+    color: #64748b;
+    text-align: center;
+    margin: 0;
+}
+
+.verification-back {
+    color: #073779;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+}
+
+.verification-back:hover {
+    color: #00a9e5;
+}
+
+@media (max-width: 600px) {
+    .verification-page {
+        padding: 30px 0;
+    }
+
+    .verification-input input {
+        font-size: 24px;
+        letter-spacing: 8px;
+    }
+}
 
 /* Responsive Layout */
 @media (max-width: 600px) {

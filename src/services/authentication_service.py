@@ -14,6 +14,7 @@ def auth_login(email, password):
     try:
         stored_password = get_password_hash(email, connection)
 
+
         if stored_password is None:
             return None
 
@@ -46,5 +47,4 @@ def gen_token(user_id, secret_key):
     token = jwt.encode(payload, secret_key, algorithm="HS256")
 
     return token
-
 

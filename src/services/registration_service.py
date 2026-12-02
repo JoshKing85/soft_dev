@@ -2,7 +2,9 @@
 import re
 
 from werkzeug.security import generate_password_hash
+
 from database.postgres_db import get_connection
+from datetime import datetime, timezone
 
 from src.repositories.postgres_repo import (
     create_user,
@@ -18,6 +20,8 @@ from src.repositories.mongodb_repo import (
 
 
 def register_user(user_data, connection):
+    '''  Hash password and register user: 
+    Return the registration outcome, including the user ID or error.'''
 
     # Check for existing email
     if email_exists(user_data["email"], connection):
@@ -26,13 +30,7 @@ def register_user(user_data, connection):
             "error": "Email address already registered"
         }
 
-    # Hash password before database insertion
-    account_data = {
-        **user_data,
-        "password_hash": generate_password_hash(user_data["password"])
-    }
-
-    user_id = create_user(account_data, connection)
+    user_id = create_user(user_data, connection)
 
     return {
         "success": True,
@@ -40,7 +38,10 @@ def register_user(user_data, connection):
     }
 
 
+
 def register_membership(memb_data, connection):
+    '''Register membership if unique: 
+    Return the registration outcome, including the user ID or error.'''
 
     # Check for existing membership
     if membership_exists(memb_data["user_id"], connection):
@@ -58,6 +59,12 @@ def register_membership(memb_data, connection):
 
 
 def registration(registration_data):
+    """Register and persist user details across PostgreSQL and MongoDB.
+    Roll back uncommitted PostgreSQL changes if an exception occurs.
+    Only committ postgres if mongo db creation succeeds.
+    If MongoDB insertion succeeds but PostgreSQL fails, attempt to delete
+    the MongoDB profile as a compensating operation.
+    Return the registration outcome, including the user ID or error."""
 
     plan_ids = {
         "standard": 1,
@@ -137,14 +144,32 @@ def registration(registration_data):
         }
 
     except Exception:
-        try:
-            delete_profile(user_id)
+        if mongo_created:
+            try:
+                delete_profile(user_id)
 
-        except Exception as e:
-            print(f"MongoDB profile clean up failed for user{user_id}: {e}")
+            except Exception as e:
+                print(f"MongoDB profile clean up failed for user {user_id}: {e}")
 
- # Postgres rolls back
-        # uncommitted changes on exception.
+        raise
 
-        # If MongoDB succeeded but Postgres failed,
-        # attempt to remove the MongoDB profile.
+
+def validate_verification_code(registration_data, code):
+    """Validate the verification code, expiry and permitted attempts."""
+
+    verification_data = registration_data.get("email_verification", {})
+
+    if not verification_data:
+        return "missing"
+
+    if datetime.now(timezone.utc) >= verification_data["expires_at"]:
+        return "expired"
+
+    if verification_data["attempts"] >= 3:
+        return "locked"
+
+    if verification_data.get("code") == code:
+        return "verified"
+
+    return "invalid"
+    

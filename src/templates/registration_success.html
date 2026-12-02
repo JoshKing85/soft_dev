@@ -4,14 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registration Successful | VIA Health & Fitness</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style/registration_success.css') }}">
 </head>
+
 <body>
     <main>
+
+        <img class="via-logo"
+             src="{{ url_for('static', filename='images/branding/via_title_logo.png') }}"
+             alt="VIA Health & Fitness">
+
+        <div class="success-icon">&#10003;</div>
+
         <h1>Registration Successful!</h1>
+
         <p>Your VIA Health & Fitness account has been created.</p>
         <p>You can now log in to your account.</p>
 
-        <a href="/login-page">Go to Login</a>
+        <a class="login-button" href="/login-page">Go to Login</a>
+
     </main>
 </body>
 </html>

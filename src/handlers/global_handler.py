@@ -53,7 +53,7 @@ def register_bad_request_handler(app):
     def handle_bad_request(error):
         """Log invalid requests and return a 400 response."""
 
-        app.logger.warning("Invalid client request: %s", error)
+        app.logger.exception("Invalid client request: %s", error)
 
         return render_template("400.html"), 400
 

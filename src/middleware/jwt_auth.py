@@ -7,7 +7,7 @@ def validate_jwt(f):
 
     @wraps(f)
     def wrapper(*args, **kwargs):
-
+        """ Validate the supplied JSON web token and execute the protected route or abort the request. """
         # Retrieve JWT from browser cookie
         token = request.cookies.get("access_token")
 
